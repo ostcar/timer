@@ -17,7 +17,7 @@ type Config struct {
 	PasswordRead  string `toml:"password_read"`
 	PasswordWrite string `toml:"password_write"`
 
-	Secred string `toml:"secred"`
+	Secret string `toml:"secred"`
 }
 
 // DefaultConfig returns a config object with default values.
@@ -28,7 +28,7 @@ func DefaultConfig() Config {
 		PasswordRead:  "read",
 		PasswordWrite: "write",
 
-		Secred: createPassword(),
+		Secret: createPassword(),
 	}
 }
 

@@ -13,9 +13,9 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
+	"github.com/ostcar/sticky"
 	"github.com/ostcar/timer/config"
 	"github.com/ostcar/timer/model"
-	"github.com/ostcar/timer/sticky"
 )
 
 const (
@@ -118,7 +118,7 @@ func handleAuth(router *mux.Router, cfg config.Config) {
 			return
 		}
 
-		tokenString, err := createToken(level, []byte(cfg.Secred))
+		tokenString, err := createToken(level, []byte(cfg.Secret))
 		if err != nil {
 			handleError(w, err)
 			return
@@ -152,12 +152,12 @@ func handlePeriode(router *mux.Router, s *sticky.Sticky[model.Model], cfg config
 			return
 		}
 
-		s.Read(func(m model.Model) {
-			modelPeriodes := m.List()
+		err := s.Read(func(m model.Model) error {
+			modelPeriods := m.List()
 
-			outPeriodes := make([]periode, len(modelPeriodes))
-			for i, p := range modelPeriodes {
-				outPeriodes[i] = periode{
+			outPeriods := make([]periode, len(modelPeriods))
+			for i, p := range modelPeriods {
+				outPeriods[i] = periode{
 					ID:       p.ID,
 					Start:    p.Start.Unix(),
 					Duration: int64(p.Duration.Seconds()),
@@ -169,22 +169,27 @@ func handlePeriode(router *mux.Router, s *sticky.Sticky[model.Model], cfg config
 			start, comment, isRunning := m.Running()
 
 			data := struct {
-				Running  bool                `json:"running"`
-				Start    int64               `json:"start"`
-				Comment  model.Maybe[string] `json:"comment"`
-				Periodes []periode           `json:"periodes"`
+				Running bool                `json:"running"`
+				Start   int64               `json:"start"`
+				Comment model.Maybe[string] `json:"comment"`
+				Periods []periode           `json:"periodes"`
 			}{
 				isRunning,
 				start.Unix(),
 				comment,
-				outPeriodes,
+				outPeriods,
 			}
 
 			if err := json.NewEncoder(w).Encode(data); err != nil {
-				handleError(w, err)
-				return
+				return fmt.Errorf("encode and send data: %w", err)
 			}
+
+			return nil
 		})
+
+		if err != nil {
+			handleError(w, err)
+		}
 	})
 
 	// Create Handler

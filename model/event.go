@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ostcar/timer/sticky"
+	"github.com/ostcar/sticky"
 )
 
 // GetEvent returns an empty event for a name.
@@ -74,7 +74,7 @@ func (e eventStop) Validate(model Model) error {
 		return fmt.Errorf("ID is required")
 	}
 
-	if _, ok := model.periodes[e.ID]; ok {
+	if _, ok := model.periods[e.ID]; ok {
 		return fmt.Errorf("ID is already used")
 	}
 
@@ -98,7 +98,7 @@ func (e eventStop) Execute(model Model, eventTime time.Time) Model {
 		Comment:  comment,
 	}
 
-	model.periodes[e.ID] = p
+	model.periods[e.ID] = p
 	model.current.start = time.Time{}
 	model.current.comment = Maybe[string]{}
 	return model
@@ -120,7 +120,7 @@ func (e eventInsertV1) Validate(model Model) error {
 		return fmt.Errorf("ID is required")
 	}
 
-	if _, ok := model.periodes[e.ID]; ok {
+	if _, ok := model.periods[e.ID]; ok {
 		return fmt.Errorf("ID is taken ")
 	}
 
@@ -137,7 +137,7 @@ func (e eventInsertV1) Execute(model Model, eventTime time.Time) Model {
 		Comment:  e.Comment,
 	}
 
-	model.periodes[e.ID] = p
+	model.periods[e.ID] = p
 
 	return model
 }
@@ -158,7 +158,7 @@ func (e eventInsertV2) Validate(model Model) error {
 		return fmt.Errorf("ID is required")
 	}
 
-	if _, ok := model.periodes[e.ID]; ok {
+	if _, ok := model.periods[e.ID]; ok {
 		return fmt.Errorf("ID is taken")
 	}
 
@@ -175,7 +175,7 @@ func (e eventInsertV2) Execute(model Model, eventTime time.Time) Model {
 		Comment:  e.Comment,
 	}
 
-	model.periodes[e.ID] = p
+	model.periods[e.ID] = p
 
 	return model
 }
@@ -193,7 +193,7 @@ func (e eventDelete) Validate(model Model) error {
 		return fmt.Errorf("ID is required")
 	}
 
-	if _, ok := model.periodes[e.ID]; !ok {
+	if _, ok := model.periods[e.ID]; !ok {
 		return fmt.Errorf("ID is unknown")
 	}
 
@@ -201,7 +201,7 @@ func (e eventDelete) Validate(model Model) error {
 }
 
 func (e eventDelete) Execute(model Model, eventTime time.Time) Model {
-	delete(model.periodes, e.ID)
+	delete(model.periods, e.ID)
 	return model
 }
 
@@ -221,7 +221,7 @@ func (e eventEditV1) Validate(model Model) error {
 		return fmt.Errorf("ID is required")
 	}
 
-	if _, ok := model.periodes[e.ID]; !ok {
+	if _, ok := model.periods[e.ID]; !ok {
 		return fmt.Errorf("ID is unknown")
 	}
 
@@ -231,7 +231,7 @@ func (e eventEditV1) Validate(model Model) error {
 }
 
 func (e eventEditV1) Execute(model Model, eventTime time.Time) Model {
-	p := model.periodes[e.ID]
+	p := model.periods[e.ID]
 
 	if start, ok := e.Start.Value(); ok {
 		p.Start = time.Time(start)
@@ -245,7 +245,7 @@ func (e eventEditV1) Execute(model Model, eventTime time.Time) Model {
 		p.Comment = e.Comment
 	}
 
-	model.periodes[e.ID] = p
+	model.periods[e.ID] = p
 
 	return model
 }
@@ -267,7 +267,7 @@ func (e eventEditV2) Validate(model Model) error {
 		return fmt.Errorf("ID is required")
 	}
 
-	if _, ok := model.periodes[e.ID]; !ok {
+	if _, ok := model.periods[e.ID]; !ok {
 		return fmt.Errorf("ID is unknown")
 	}
 
@@ -277,7 +277,7 @@ func (e eventEditV2) Validate(model Model) error {
 }
 
 func (e eventEditV2) Execute(model Model, eventTime time.Time) Model {
-	p := model.periodes[e.ID]
+	p := model.periods[e.ID]
 
 	if start, ok := e.Start.Value(); ok {
 		p.Start = time.Time(start)
@@ -295,7 +295,7 @@ func (e eventEditV2) Execute(model Model, eventTime time.Time) Model {
 		p.Billed = billed
 	}
 
-	model.periodes[e.ID] = p
+	model.periods[e.ID] = p
 
 	return model
 }
@@ -319,7 +319,7 @@ func (e eventBilled) Validate(model Model) error {
 			return fmt.Errorf("all ids have to be greater then 0. %dth id is %d", i, id)
 		}
 
-		if _, ok := model.periodes[id]; !ok {
+		if _, ok := model.periods[id]; !ok {
 			return fmt.Errorf("%dth id %d is unknown unknown", i, id)
 		}
 	}
@@ -329,9 +329,9 @@ func (e eventBilled) Validate(model Model) error {
 
 func (e eventBilled) Execute(model Model, eventTime time.Time) Model {
 	for _, id := range e.IDs {
-		p := model.periodes[id]
+		p := model.periods[id]
 		p.Billed = e.Billed
-		model.periodes[id] = p
+		model.periods[id] = p
 	}
 
 	return model

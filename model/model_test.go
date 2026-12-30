@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ostcar/timer/sticky"
+	"github.com/ostcar/sticky"
 )
 
 func TestModelLoad(t *testing.T) {
@@ -25,31 +25,33 @@ func TestModelLoad(t *testing.T) {
 		t.Fatalf("loadDatabase: %v", err)
 	}
 
-	s.Read(func(m Model) {
+	_ = s.Read(func(m Model) error {
 		if !m.current.start.IsZero() {
 			t.Errorf("time is currently running. Expected no current value")
 		}
 
-		if got := len(m.periodes); got != 3 {
-			t.Errorf("there are %d periodes, expected 3", got)
+		if got := len(m.periods); got != 3 {
+			t.Errorf("there are %d periods, expected 3", got)
 		}
 
-		if got, _ := m.periodes[1].Comment.Value(); got != "lets go!" {
+		if got, _ := m.periods[1].Comment.Value(); got != "lets go!" {
 			t.Errorf("got first comment `%s`, expected `lets go!`", got)
 		}
 
-		if got, _ := m.periodes[2].Comment.Value(); got != "here again!" {
+		if got, _ := m.periods[2].Comment.Value(); got != "here again!" {
 			t.Errorf("got second comment `%s`, expected `here again!`", got)
 		}
 
-		if got, _ := m.periodes[3].Comment.Value(); got != "added" {
+		if got, _ := m.periods[3].Comment.Value(); got != "added" {
 			t.Errorf("got third comment `%s`, expected `added`", got)
 		}
 
-		if got := m.periodes[3].Duration; got != 3*time.Minute {
+		if got := m.periods[3].Duration; got != 3*time.Minute {
 			t.Errorf("got third duration `%v`, expected 3 minutes", got)
 		}
+		return nil
 	})
+
 }
 
 func TestModelWriteEvent(t *testing.T) {

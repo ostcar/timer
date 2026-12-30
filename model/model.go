@@ -4,7 +4,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/ostcar/timer/sticky"
+	"github.com/ostcar/sticky"
 )
 
 // Event is the same as sticky.Event
@@ -17,12 +17,12 @@ type Model struct {
 		comment Maybe[string]
 	}
 
-	periodes map[int]Periode
+	periods map[int]Periode
 }
 
 // New returns an initialized Model.
 func New() Model {
-	return Model{periodes: make(map[int]Periode)}
+	return Model{periods: make(map[int]Periode)}
 }
 
 // Periode is a duration of time.
@@ -50,7 +50,7 @@ func (m Model) Stop(comment Maybe[string]) (int, Event) {
 
 func (m Model) nextID() int {
 	nextID := 1
-	for id := range m.periodes {
+	for id := range m.periods {
 		if nextID <= id {
 			nextID = id + 1
 		}
@@ -79,8 +79,8 @@ func (m *Model) Edit(id int, start Maybe[sticky.JSONTime], duration Maybe[sticky
 
 // List returns all periodes.
 func (m *Model) List() []Periode {
-	periodes := make([]Periode, 0, len(m.periodes))
-	for _, p := range m.periodes {
+	periodes := make([]Periode, 0, len(m.periods))
+	for _, p := range m.periods {
 		periodes = append(periodes, p)
 	}
 	return periodes

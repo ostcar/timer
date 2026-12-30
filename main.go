@@ -9,9 +9,9 @@ import (
 	"os/signal"
 	"time"
 
+	"github.com/ostcar/sticky"
 	"github.com/ostcar/timer/config"
 	"github.com/ostcar/timer/model"
-	"github.com/ostcar/timer/sticky"
 	"github.com/ostcar/timer/web"
 )
 

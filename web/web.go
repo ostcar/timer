@@ -10,9 +10,9 @@ import (
 	"net/http"
 
 	"github.com/gorilla/mux"
+	"github.com/ostcar/sticky"
 	"github.com/ostcar/timer/config"
 	"github.com/ostcar/timer/model"
-	"github.com/ostcar/timer/sticky"
 )
 
 //go:embed client/index.html

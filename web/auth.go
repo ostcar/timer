@@ -49,7 +49,7 @@ func canRead(r *http.Request, cfg config.Config) bool {
 		return false
 	}
 
-	v, _ := checkClaim(c.Value, []byte(cfg.Secred), []string{"read", "write"})
+	v, _ := checkClaim(c.Value, []byte(cfg.Secret), []string{"read", "write"})
 	return v
 }
 
@@ -60,7 +60,7 @@ func canWrite(r *http.Request, cfg config.Config) bool {
 		return false
 	}
 
-	v, err := checkClaim(c.Value, []byte(cfg.Secred), []string{"write"})
+	v, err := checkClaim(c.Value, []byte(cfg.Secret), []string{"write"})
 	if err != nil {
 		log.Println(err)
 	}
