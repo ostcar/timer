@@ -17,7 +17,7 @@ type Config struct {
 	PasswordRead  string `toml:"password_read"`
 	PasswordWrite string `toml:"password_write"`
 
-	Secret string `toml:"secred"`
+	Secret string `toml:"secret"`
 }
 
 // DefaultConfig returns a config object with default values.
@@ -40,7 +40,7 @@ func LoadConfig(file string) (Config, error) {
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			// If an error happens, return the error and the default config. The
-			// caller can deside, if he wants to use the config even when the
+			// caller can decide, if he wants to use the config even when the
 			// default could not be saved.
 			err := saveConfig(file, c)
 			return c, err
