@@ -1,4 +1,4 @@
-module Periode exposing (Current(..), ID, Periode, State, byYearMonth, fetch, filterYearMonth, idEncoder, idToString, sort, stateComment)
+module Period exposing (Current(..), ID, Period, State, byYearMonth, fetch, filterYearMonth, idEncoder, idToString, sort, stateComment)
 
 import Duration
 import Http
@@ -14,7 +14,7 @@ type Current
     | Started Time.Posix String
 
 
-type alias Periode =
+type alias Period =
     { id : ID
     , start : Time.Posix
     , duration : Duration.Duration
@@ -23,9 +23,9 @@ type alias Periode =
     }
 
 
-periodeDecoder : Decoder Periode
-periodeDecoder =
-    Decode.succeed Periode
+periodDecoder : Decoder Period
+periodDecoder =
+    Decode.succeed Period
         |> required "id" idDecoder
         |> required "start" timeDecoder
         |> required "duration" durationDecoder
@@ -33,14 +33,14 @@ periodeDecoder =
         |> required "billed" bool
 
 
-periodeListDecoder : Decoder (List Periode)
-periodeListDecoder =
-    Decode.list periodeDecoder
+periodListDecoder : Decoder (List Period)
+periodListDecoder =
+    Decode.list periodDecoder
 
 
 type alias State =
     { current : Current
-    , periodes : List Periode
+    , periods : List Period
     }
 
 
@@ -50,7 +50,7 @@ stateDecoder =
         |> required "running" bool
         |> required "start" timeDecoder
         |> optional "comment" string ""
-        |> required "periodes" periodeListDecoder
+        |> required "periods" periodListDecoder
     )
         |> Decode.map serverStateToState
 
@@ -69,7 +69,7 @@ type alias ServerState =
     { running : Bool
     , start : Time.Posix
     , comment : String
-    , periodes : List Periode
+    , periods : List Period
     }
 
 
@@ -84,7 +84,7 @@ serverStateToState data =
                 Stopped
     in
     { current = current
-    , periodes = data.periodes
+    , periods = data.periods
     }
 
 
@@ -120,49 +120,49 @@ durationDecoder =
 fetch : (Result Http.Error State -> msg) -> Cmd msg
 fetch result =
     Http.get
-        { url = "/api/periode"
+        { url = "/api/period"
         , expect =
             stateDecoder
                 |> Http.expectJson result
         }
 
 
-sort : List Periode -> List Periode
-sort periodes =
-    periodes
+sort : List Period -> List Period
+sort periods =
+    periods
         |> List.sortBy (\p -> Time.posixToMillis p.start)
         |> List.reverse
 
 
-filterYearMonth : Time.Zone -> YearMonth.YearMonthSelect -> List Periode -> List Periode
-filterYearMonth zone ym periodes =
+filterYearMonth : Time.Zone -> YearMonth.YearMonthSelect -> List Period -> List Period
+filterYearMonth zone ym periods =
     case ym of
         YearMonth.All ->
-            periodes
+            periods
 
         _ ->
-            List.filter (\p -> YearMonth.fromPosix zone p.start == ym) periodes
+            List.filter (\p -> YearMonth.fromPosix zone p.start == ym) periods
 
 
-byYearMonth : Time.Zone -> List Periode -> List ( String, List Periode )
-byYearMonth zone periodes =
+byYearMonth : Time.Zone -> List Period -> List ( String, List Period )
+byYearMonth zone periods =
     List.foldl
-        (\periode acc ->
+        (\period acc ->
             let
                 myIdx =
-                    YearMonth.fromPosix zone periode.start
+                    YearMonth.fromPosix zone period.start
                         |> YearMonth.toString
             in
             case acc of
                 ( idx, elements ) :: rest ->
                     if idx == myIdx then
-                        ( idx, periode :: elements ) :: rest
+                        ( idx, period :: elements ) :: rest
 
                     else
-                        ( myIdx, [ periode ] ) :: acc
+                        ( myIdx, [ period ] ) :: acc
 
                 [] ->
-                    [ ( myIdx, [ periode ] ) ]
+                    [ ( myIdx, [ period ] ) ]
         )
         []
-        periodes
+        periods

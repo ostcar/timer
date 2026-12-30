@@ -11,7 +11,7 @@ import Json.Decode as Decode
 import Json.Encode as Encode
 import Jwt
 import Mony
-import Periode
+import Period
 import Platform.Cmd as Cmd
 import String
 import Time
@@ -35,9 +35,9 @@ main =
 
 
 type alias Model =
-    { periodes : List Periode.Periode
-    , periodeAction : ModelPeriodeAction
-    , current : Periode.Current
+    { periods : List Period.Period
+    , periodAction : ModelPeriodAction
+    , current : Period.Current
     , insert : Maybe ModelInsert
     , permission : Permission
     , currentTime : Time.Posix
@@ -50,12 +50,12 @@ type alias Model =
     }
 
 
-type ModelPeriodeAction
+type ModelPeriodAction
     = ActionNone
     | ActionEdit ModelEdit
-    | ActionDelete Periode.Periode
-    | ActionBilled ( String, List Periode.Periode )
-    | ActionUnBilled ( String, List Periode.Periode )
+    | ActionDelete Period.Period
+    | ActionBilled ( String, List Period.Period )
+    | ActionUnBilled ( String, List Period.Period )
 
 
 type alias ModelInsert =
@@ -67,7 +67,7 @@ type alias ModelInsert =
 
 
 type alias ModelEdit =
-    { id : Periode.ID
+    { id : Period.ID
     , start : String
     , duration : String
     , billed : Bool
@@ -79,7 +79,7 @@ type alias ModelEdit =
 type Msg
     = CurrentTime Time.Posix
       -- Network responses
-    | ReceivedData (Result Http.Error Periode.State)
+    | ReceivedData (Result Http.Error Period.State)
     | ReceivedActionResponse (Result Http.Error ())
       -- Authentication
     | InsertedLoginPassword String
@@ -90,30 +90,30 @@ type Msg
     | SelectedYearMonthFilter String
     | ClickedBodyNav ViewBody
     | CheckedHideBilled Bool
-      -- Current Periode
+      -- Current Period
     | ClickedStart
     | ClickedStop
     | InsertedCurrentComment String
-      -- Add Periode
-    | ClickedAddPeriode
-    | InsertedAddPeriodeStartTime String
-    | InsertedAddPeriodeDuration String
-    | InsertedAddPeriodeComment String
-    | ClickedAddPeriodeUntilNow
-    | ClickedAddPeriodeSubmit
-    | ClickedAddPeriodeAbort
-      -- Periode Actions
-    | ClickedActionContinue Periode.Periode
-    | ClickedActionEdit Periode.Periode
-    | ClickedActionDelete Periode.Periode
+      -- Add Period
+    | ClickedAddPeriod
+    | InsertedAddPeriodStartTime String
+    | InsertedAddPeriodDuration String
+    | InsertedAddPeriodComment String
+    | ClickedAddPeriodUntilNow
+    | ClickedAddPeriodSubmit
+    | ClickedAddPeriodAbort
+      -- Period Actions
+    | ClickedActionContinue Period.Period
+    | ClickedActionEdit Period.Period
+    | ClickedActionDelete Period.Period
     | ClickedActionSubmit
     | ClickedActionAbort
     | InsertedActionEditStartTime String
     | InsertedActionEditDuration String
     | CheckedActionEditBilled Bool
     | InsertedActionEditComment String
-    | ClickedActionBilled ( String, List Periode.Periode )
-    | ClickedActionUnBilled ( String, List Periode.Periode )
+    | ClickedActionBilled ( String, List Period.Period )
+    | ClickedActionUnBilled ( String, List Period.Period )
 
 
 init : ( String, Int ) -> ( Model, Cmd Msg )
@@ -129,13 +129,13 @@ init ( jwt, millis ) =
 
 emptyModel : Permission -> Time.Posix -> Model
 emptyModel permission time =
-    { periodes = []
-    , periodeAction = ActionNone
-    , current = Periode.Stopped
+    { periods = []
+    , periodAction = ActionNone
+    , current = Period.Stopped
     , permission = permission
     , currentTime = time
     , hideBilled = True
-    , viewBody = ViewPeriodes
+    , viewBody = ViewPeriods
     , error = Nothing
     , formComment = ""
     , insert = Nothing
@@ -157,9 +157,9 @@ update msg model =
             case response of
                 Ok state ->
                     ( { model
-                        | periodes = state.periodes
+                        | periods = state.periods
                         , current = state.current
-                        , formComment = Periode.stateComment state
+                        , formComment = Period.stateComment state
                         , error = Nothing
                       }
                     , Cmd.none
@@ -198,7 +198,7 @@ update msg model =
             case response of
                 Ok permissionLevel ->
                     ( { model | permission = permissionFromString permissionLevel }
-                    , Periode.fetch ReceivedData
+                    , Period.fetch ReceivedData
                     )
 
                 Err e ->
@@ -230,7 +230,7 @@ update msg model =
             , Cmd.none
             )
 
-        -- Current Periode
+        -- Current Period
         ClickedStart ->
             ( model
             , startStopRequest "start" ReceivedActionResponse model.formComment
@@ -246,13 +246,13 @@ update msg model =
             , Cmd.none
             )
 
-        -- Add Periode
-        ClickedAddPeriode ->
+        -- Add Period
+        ClickedAddPeriod ->
             ( { model | insert = Just <| emptyModelInsert model.currentTime }
             , Cmd.none
             )
 
-        InsertedAddPeriodeStartTime startStr ->
+        InsertedAddPeriodStartTime startStr ->
             let
                 insert =
                     modelInsert model
@@ -261,7 +261,7 @@ update msg model =
             , Cmd.none
             )
 
-        InsertedAddPeriodeDuration duration ->
+        InsertedAddPeriodDuration duration ->
             let
                 insert =
                     modelInsert model
@@ -270,7 +270,7 @@ update msg model =
             , Cmd.none
             )
 
-        InsertedAddPeriodeComment comment ->
+        InsertedAddPeriodComment comment ->
             let
                 insert =
                     modelInsert model
@@ -279,7 +279,7 @@ update msg model =
             , Cmd.none
             )
 
-        ClickedAddPeriodeUntilNow ->
+        ClickedAddPeriodUntilNow ->
             let
                 insert =
                     modelInsert model
@@ -298,7 +298,7 @@ update msg model =
             , Cmd.none
             )
 
-        ClickedAddPeriodeSubmit ->
+        ClickedAddPeriodSubmit ->
             let
                 insert =
                     modelInsert model
@@ -313,7 +313,7 @@ update msg model =
 
                 insertCmd =
                     Result.map2
-                        (\duration start -> addPeriodeRequest ReceivedActionResponse start duration insert.comment)
+                        (\duration start -> addPeriodRequest ReceivedActionResponse start duration insert.comment)
                         mayDuration
                         mayStart
             in
@@ -328,29 +328,29 @@ update msg model =
                     , Cmd.none
                     )
 
-        ClickedAddPeriodeAbort ->
+        ClickedAddPeriodAbort ->
             ( { model | insert = Nothing }
             , Cmd.none
             )
 
-        --Periode Actions
-        ClickedActionContinue periode ->
+        --Period Actions
+        ClickedActionContinue period ->
             ( model
-            , startStopRequest "start" ReceivedActionResponse periode.comment
+            , startStopRequest "start" ReceivedActionResponse period.comment
             )
 
-        ClickedActionEdit periode ->
-            ( { model | periodeAction = ActionEdit <| modelEdit periode }
+        ClickedActionEdit period ->
+            ( { model | periodAction = ActionEdit <| modelEdit period }
             , Cmd.none
             )
 
-        ClickedActionDelete periode ->
-            ( { model | periodeAction = ActionDelete periode }
+        ClickedActionDelete period ->
+            ( { model | periodAction = ActionDelete period }
             , Cmd.none
             )
 
         ClickedActionSubmit ->
-            case model.periodeAction of
+            case model.periodAction of
                 ActionEdit ep ->
                     let
                         mayDuration =
@@ -363,34 +363,34 @@ update msg model =
 
                         editCmd =
                             Result.map2
-                                (\duration start -> editPeriodeRequest ReceivedActionResponse ep.id start duration ep.billed ep.comment)
+                                (\duration start -> editPeriodRequest ReceivedActionResponse ep.id start duration ep.billed ep.comment)
                                 mayDuration
                                 mayStart
                     in
                     case editCmd of
                         Ok cmd ->
-                            ( { model | periodeAction = ActionNone }
+                            ( { model | periodAction = ActionNone }
                             , cmd
                             )
 
                         Err err ->
-                            ( { model | periodeAction = ActionEdit { ep | error = Just err } }
+                            ( { model | periodAction = ActionEdit { ep | error = Just err } }
                             , Cmd.none
                             )
 
-                ActionDelete periode ->
-                    ( { model | periodeAction = ActionNone }
-                    , deletePeriodeRequest ReceivedActionResponse periode.id
+                ActionDelete period ->
+                    ( { model | periodAction = ActionNone }
+                    , deletePeriodRequest ReceivedActionResponse period.id
                     )
 
-                ActionBilled ( _, periodes ) ->
-                    ( { model | periodeAction = ActionNone }
-                    , billPeriodesRequest ReceivedActionResponse (List.map .id periodes) True
+                ActionBilled ( _, periods ) ->
+                    ( { model | periodAction = ActionNone }
+                    , billPeriodsRequest ReceivedActionResponse (List.map .id periods) True
                     )
 
-                ActionUnBilled ( _, periodes ) ->
-                    ( { model | periodeAction = ActionNone }
-                    , billPeriodesRequest ReceivedActionResponse (List.map .id periodes) False
+                ActionUnBilled ( _, periods ) ->
+                    ( { model | periodAction = ActionNone }
+                    , billPeriodsRequest ReceivedActionResponse (List.map .id periods) False
                     )
 
                 _ ->
@@ -399,14 +399,14 @@ update msg model =
                     )
 
         ClickedActionAbort ->
-            ( { model | periodeAction = ActionNone }
+            ( { model | periodAction = ActionNone }
             , Cmd.none
             )
 
         InsertedActionEditComment comment ->
-            case model.periodeAction of
+            case model.periodAction of
                 ActionEdit ep ->
-                    ( { model | periodeAction = ActionEdit { ep | comment = comment } }
+                    ( { model | periodAction = ActionEdit { ep | comment = comment } }
                     , Cmd.none
                     )
 
@@ -416,9 +416,9 @@ update msg model =
                     )
 
         InsertedActionEditStartTime start ->
-            case model.periodeAction of
+            case model.periodAction of
                 ActionEdit ep ->
-                    ( { model | periodeAction = ActionEdit { ep | start = start } }
+                    ( { model | periodAction = ActionEdit { ep | start = start } }
                     , Cmd.none
                     )
 
@@ -428,9 +428,9 @@ update msg model =
                     )
 
         InsertedActionEditDuration duration ->
-            case model.periodeAction of
+            case model.periodAction of
                 ActionEdit ep ->
-                    ( { model | periodeAction = ActionEdit { ep | duration = duration } }
+                    ( { model | periodAction = ActionEdit { ep | duration = duration } }
                     , Cmd.none
                     )
 
@@ -440,9 +440,9 @@ update msg model =
                     )
 
         CheckedActionEditBilled billed ->
-            case model.periodeAction of
+            case model.periodAction of
                 ActionEdit ep ->
-                    ( { model | periodeAction = ActionEdit { ep | billed = billed } }
+                    ( { model | periodAction = ActionEdit { ep | billed = billed } }
                     , Cmd.none
                     )
 
@@ -451,13 +451,13 @@ update msg model =
                     , Cmd.none
                     )
 
-        ClickedActionBilled periodes ->
-            ( { model | periodeAction = ActionBilled periodes }
+        ClickedActionBilled periods ->
+            ( { model | periodAction = ActionBilled periods }
             , Cmd.none
             )
 
-        ClickedActionUnBilled periodes ->
-            ( { model | periodeAction = ActionUnBilled periodes }
+        ClickedActionUnBilled periods ->
+            ( { model | periodAction = ActionUnBilled periods }
             , Cmd.none
             )
 
@@ -517,13 +517,13 @@ modelInsert model =
         |> Maybe.withDefault (emptyModelInsert model.currentTime)
 
 
-modelEdit : Periode.Periode -> ModelEdit
-modelEdit periode =
-    { id = periode.id
-    , start = formatTimeForInputDateTimeLocal periode.start
-    , duration = periode.duration |> durationToString
-    , billed = periode.billed
-    , comment = periode.comment
+modelEdit : Period.Period -> ModelEdit
+modelEdit period =
+    { id = period.id
+    , start = formatTimeForInputDateTimeLocal period.start
+    , duration = period.duration |> durationToString
+    , billed = period.billed
+    , comment = period.comment
     , error = Nothing
     }
 
@@ -548,7 +548,7 @@ fetchDataCommand perm =
             Cmd.none
 
         _ ->
-            Periode.fetch ReceivedData
+            Period.fetch ReceivedData
 
 
 
@@ -612,30 +612,30 @@ startStopRequest startStop result comment =
         }
 
 
-addPeriodeRequest : (Result Http.Error () -> Msg) -> Time.Posix -> Duration.Duration -> String -> Cmd Msg
-addPeriodeRequest result start duration comment =
+addPeriodRequest : (Result Http.Error () -> Msg) -> Time.Posix -> Duration.Duration -> String -> Cmd Msg
+addPeriodRequest result start duration comment =
     Http.post
-        { url = "/api/periode"
-        , body = Http.jsonBody (periodeEncoder start duration False comment)
+        { url = "/api/period"
+        , body = Http.jsonBody (periodEncoder start duration False comment)
         , expect = Http.expectWhatever result
         }
 
 
-editPeriodeRequest : (Result Http.Error () -> Msg) -> Periode.ID -> Time.Posix -> Duration.Duration -> Bool -> String -> Cmd Msg
-editPeriodeRequest result id start duration billed comment =
+editPeriodRequest : (Result Http.Error () -> Msg) -> Period.ID -> Time.Posix -> Duration.Duration -> Bool -> String -> Cmd Msg
+editPeriodRequest result id start duration billed comment =
     Http.request
         { method = "PUT"
         , headers = []
-        , url = "/api/periode/" ++ Periode.idToString id
-        , body = Http.jsonBody (periodeEncoder start duration billed comment)
+        , url = "/api/period/" ++ Period.idToString id
+        , body = Http.jsonBody (periodEncoder start duration billed comment)
         , expect = Http.expectWhatever result
         , timeout = Nothing
         , tracker = Nothing
         }
 
 
-periodeEncoder : Time.Posix -> Duration.Duration -> Bool -> String -> Encode.Value
-periodeEncoder start duration billed comment =
+periodEncoder : Time.Posix -> Duration.Duration -> Bool -> String -> Encode.Value
+periodEncoder start duration billed comment =
     Encode.object
         [ ( "start", (Time.posixToMillis start // 1000) |> Encode.int )
         , ( "duration", (Duration.inSeconds duration |> round) |> Encode.int )
@@ -644,12 +644,12 @@ periodeEncoder start duration billed comment =
         ]
 
 
-deletePeriodeRequest : (Result Http.Error () -> Msg) -> Periode.ID -> Cmd Msg
-deletePeriodeRequest result id =
+deletePeriodRequest : (Result Http.Error () -> Msg) -> Period.ID -> Cmd Msg
+deletePeriodRequest result id =
     Http.request
         { method = "DELETE"
         , headers = []
-        , url = "/api/periode/" ++ Periode.idToString id
+        , url = "/api/period/" ++ Period.idToString id
         , body = Http.emptyBody
         , expect = Http.expectWhatever result
         , timeout = Nothing
@@ -657,8 +657,8 @@ deletePeriodeRequest result id =
         }
 
 
-billPeriodesRequest : (Result Http.Error () -> Msg) -> List Periode.ID -> Bool -> Cmd Msg
-billPeriodesRequest result ids billed =
+billPeriodsRequest : (Result Http.Error () -> Msg) -> List Period.ID -> Bool -> Cmd Msg
+billPeriodsRequest result ids billed =
     Http.request
         { method = "POST"
         , headers = []
@@ -670,10 +670,10 @@ billPeriodesRequest result ids billed =
         }
 
 
-billedEncoder : List Periode.ID -> Bool -> Encode.Value
+billedEncoder : List Period.ID -> Bool -> Encode.Value
 billedEncoder ids billed =
     Encode.object
-        [ ( "ids", Encode.list Periode.idEncoder ids )
+        [ ( "ids", Encode.list Period.idEncoder ids )
         , ( "billed", Encode.bool billed )
         ]
 
@@ -929,13 +929,13 @@ type StartStop
     | Stop
 
 
-viewCurrent : Time.Posix -> Periode.Current -> String -> Html Msg
+viewCurrent : Time.Posix -> Period.Current -> String -> Html Msg
 viewCurrent currentTime current insertedComment =
     case current of
-        Periode.Stopped ->
+        Period.Stopped ->
             viewStartStopForm Start insertedComment
 
-        Periode.Started startTime _ ->
+        Period.Started startTime _ ->
             htmlList
                 [ viewStartStopForm Stop insertedComment
                 , viewStartStopInfo
@@ -980,36 +980,36 @@ viewInsert : Maybe ModelInsert -> Html Msg
 viewInsert maybeInsert =
     case maybeInsert of
         Nothing ->
-            div [ class "btn btn-secondary", onClick ClickedAddPeriode ] [ text "Einfügen" ]
+            div [ class "btn btn-secondary", onClick ClickedAddPeriod ] [ text "Einfügen" ]
 
         Just insert ->
             htmlList
-                [ input [ type_ "datetime-local", value insert.start, onInput InsertedAddPeriodeStartTime ] []
+                [ input [ type_ "datetime-local", value insert.start, onInput InsertedAddPeriodStartTime ] []
                 , input
                     [ type_ "text"
                     , placeholder "minuten"
                     , value insert.duration
-                    , onInput InsertedAddPeriodeDuration
+                    , onInput InsertedAddPeriodDuration
                     ]
                     []
-                , button [ class "btn btn-secondary", onClick ClickedAddPeriodeUntilNow, title "Setze Start auf jetzt beenden" ] [ text "↺" ]
+                , button [ class "btn btn-secondary", onClick ClickedAddPeriodUntilNow, title "Setze Start auf jetzt beenden" ] [ text "↺" ]
                 , input
                     [ id "comment"
                     , type_ "text"
                     , placeholder "Kommentar"
                     , value insert.comment
-                    , onInput InsertedAddPeriodeComment
+                    , onInput InsertedAddPeriodComment
                     ]
                     []
-                , button [ class "btn btn-primary", onClick ClickedAddPeriodeSubmit ] [ text "Insert" ]
-                , button [ type_ "button", class "btn btn-danger", onClick ClickedAddPeriodeAbort ] [ text "✖" ]
+                , button [ class "btn btn-primary", onClick ClickedAddPeriodSubmit ] [ text "Insert" ]
+                , button [ type_ "button", class "btn btn-danger", onClick ClickedAddPeriodAbort ] [ text "✖" ]
                 , div [] [ text <| Maybe.withDefault "" insert.error ]
                 ]
 
 
 type ViewBody
     = ViewMonthly
-    | ViewPeriodes
+    | ViewPeriods
 
 
 viewBody : Model -> Html Msg
@@ -1017,18 +1017,18 @@ viewBody model =
     htmlList
         [ viewNavigation model.viewBody
         , case model.viewBody of
-            ViewPeriodes ->
-                viewPeriodes model.permission model.formYearMonth model.periodeAction model.hideBilled model.periodes
+            ViewPeriods ->
+                viewPeriods model.permission model.formYearMonth model.periodAction model.hideBilled model.periods
 
             ViewMonthly ->
-                viewMonthly model.permission model.periodeAction model.hideBilled model.periodes
+                viewMonthly model.permission model.periodAction model.hideBilled model.periods
         ]
 
 
 viewNavigation : ViewBody -> Html Msg
 viewNavigation body =
     ul [ class "nav nav-tabs" ]
-        [ navLink ViewPeriodes body
+        [ navLink ViewPeriods body
         , navLink ViewMonthly body
         ]
 
@@ -1048,19 +1048,19 @@ navLink myViewBody activeViewBody =
                 ViewMonthly ->
                     "Monate"
 
-                ViewPeriodes ->
+                ViewPeriods ->
                     "Zeiten"
     in
     li [ class "nav-item" ] [ a [ class linkClass, href "#", onClick (ClickedBodyNav myViewBody) ] [ text viewText ] ]
 
 
-viewPeriodes : Permission -> YearMonthSelect -> ModelPeriodeAction -> Bool -> List Periode.Periode -> Html Msg
-viewPeriodes permission selected action hideBilled periodes =
+viewPeriods : Permission -> YearMonthSelect -> ModelPeriodAction -> Bool -> List Period.Period -> Html Msg
+viewPeriods permission selected action hideBilled periods =
     let
         sorted =
-            periodes
+            periods
                 |> List.filter (\p -> not (hideBilled && p.billed))
-                |> Periode.sort
+                |> Period.sort
 
         yearMonthSelect =
             sorted
@@ -1071,14 +1071,14 @@ viewPeriodes permission selected action hideBilled periodes =
         [ viewHideBilledCheckbox hideBilled
         , yearMonthSelect
         , table [ class "table" ]
-            [ viewPeriodeHeader permission
-            , viewPeriodeBody permission selected action sorted
+            [ viewPeriodHeader permission
+            , viewPeriodBody permission selected action sorted
             ]
         ]
 
 
-viewPeriodeHeader : Permission -> Html Msg
-viewPeriodeHeader permission =
+viewPeriodHeader : Permission -> Html Msg
+viewPeriodHeader permission =
     thead []
         [ tr []
             [ th [ scope "col", class "start" ] [ text "Start" ]
@@ -1091,27 +1091,27 @@ viewPeriodeHeader permission =
         ]
 
 
-viewPeriodeBody : Permission -> YearMonthSelect -> ModelPeriodeAction -> List Periode.Periode -> Html Msg
-viewPeriodeBody permission selected action periodes =
+viewPeriodBody : Permission -> YearMonthSelect -> ModelPeriodAction -> List Period.Period -> Html Msg
+viewPeriodBody permission selected action periods =
     let
         filtered =
-            Periode.filterYearMonth timeZone selected periodes
+            Period.filterYearMonth timeZone selected periods
 
         summary =
-            viewPeriodeSummary permission filtered
+            viewPeriodSummary permission filtered
 
-        periodeLines =
-            List.map (viewPeriodeLine permission action) filtered
+        periodLines =
+            List.map (viewPeriodLine permission action) filtered
     in
     tbody []
-        (summary :: periodeLines)
+        (summary :: periodLines)
 
 
-viewPeriodeSummary : Permission -> List Periode.Periode -> Html Msg
-viewPeriodeSummary permission periodes =
+viewPeriodSummary : Permission -> List Period.Period -> Html Msg
+viewPeriodSummary permission periods =
     let
         duration =
-            periodes
+            periods
                 |> List.map .duration
                 |> combineDurations
     in
@@ -1125,43 +1125,43 @@ viewPeriodeSummary permission periodes =
         ]
 
 
-viewPeriodeLine : Permission -> ModelPeriodeAction -> Periode.Periode -> Html Msg
-viewPeriodeLine permission action periode =
+viewPeriodLine : Permission -> ModelPeriodAction -> Period.Period -> Html Msg
+viewPeriodLine permission action period =
     case ( action, permission ) of
         ( ActionEdit edit, PermissionWrite ) ->
-            if edit.id == periode.id then
-                viewPeriodeEditLine edit
+            if edit.id == period.id then
+                viewPeriodEditLine edit
 
             else
-                viewPeriodeShowLine permission periode
+                viewPeriodShowLine permission period
 
         ( ActionDelete p, PermissionWrite ) ->
-            if periode == p then
-                viewPeriodeDeleteLine periode
+            if period == p then
+                viewPeriodDeleteLine period
 
             else
-                viewPeriodeShowLine permission periode
+                viewPeriodShowLine permission period
 
         _ ->
-            viewPeriodeShowLine permission periode
+            viewPeriodShowLine permission period
 
 
-viewPeriodeShowLine : Permission -> Periode.Periode -> Html Msg
-viewPeriodeShowLine permission periode =
-    viewPeriodeShowElements
-        periode
-        (canWrite permission <| viewActionButtons periode)
+viewPeriodShowLine : Permission -> Period.Period -> Html Msg
+viewPeriodShowLine permission period =
+    viewPeriodShowElements
+        period
+        (canWrite permission <| viewActionButtons period)
 
 
-viewPeriodeDeleteLine : Periode.Periode -> Html Msg
-viewPeriodeDeleteLine periode =
-    viewPeriodeShowElements
-        periode
+viewPeriodDeleteLine : Period.Period -> Html Msg
+viewPeriodDeleteLine period =
+    viewPeriodShowElements
+        period
         (td [ class "buttons" ] (viewConfirmButtons "Löschen?"))
 
 
-viewPeriodeEditLine : ModelEdit -> Html Msg
-viewPeriodeEditLine edit =
+viewPeriodEditLine : ModelEdit -> Html Msg
+viewPeriodEditLine edit =
     let
         monyString =
             case stringToDuration edit.duration of
@@ -1207,14 +1207,14 @@ viewPeriodeEditLine edit =
         ]
 
 
-viewPeriodeShowElements : Periode.Periode -> Html Msg -> Html Msg
-viewPeriodeShowElements periode buttons =
+viewPeriodShowElements : Period.Period -> Html Msg -> Html Msg
+viewPeriodShowElements period buttons =
     tr []
-        [ td [] [ text <| formatTimeForUser periode.start ]
-        , td [] [ text <| durationToTimeString periode.duration ]
-        , td [] [ text <| durationToMonyString periode.duration ]
-        , td [] [ text <| boolToString periode.billed ]
-        , td [] [ text periode.comment ]
+        [ td [] [ text <| formatTimeForUser period.start ]
+        , td [] [ text <| durationToTimeString period.duration ]
+        , td [] [ text <| durationToMonyString period.duration ]
+        , td [] [ text <| boolToString period.billed ]
+        , td [] [ text period.comment ]
         , buttons
         ]
 
@@ -1228,12 +1228,12 @@ boolToString b =
         "-"
 
 
-viewActionButtons : Periode.Periode -> Html Msg
-viewActionButtons periode =
+viewActionButtons : Period.Period -> Html Msg
+viewActionButtons period =
     td [ class "buttons" ]
-        [ button [ type_ "button", class "btn btn-info", onClick (ClickedActionContinue periode) ] [ text "→" ]
-        , button [ type_ "button", class "btn btn-warning", onClick (ClickedActionEdit periode) ] [ text "✎" ]
-        , button [ type_ "button", class "btn btn-danger", onClick (ClickedActionDelete periode) ] [ text "✖" ]
+        [ button [ type_ "button", class "btn btn-info", onClick (ClickedActionContinue period) ] [ text "→" ]
+        , button [ type_ "button", class "btn btn-warning", onClick (ClickedActionEdit period) ] [ text "✎" ]
+        , button [ type_ "button", class "btn btn-danger", onClick (ClickedActionDelete period) ] [ text "✖" ]
         ]
 
 
@@ -1245,15 +1245,17 @@ viewConfirmButtons message =
     ]
 
 
-viewMonthly : Permission -> ModelPeriodeAction -> Bool -> List Periode.Periode -> Html Msg
-viewMonthly permission action hideBilled periodes =
+viewMonthly : Permission -> ModelPeriodAction -> Bool -> List Period.Period -> Html Msg
+viewMonthly permission action hideBilled periods =
     let
         ( lines, mony ) =
-            Periode.sort periodes
-                |> Periode.byYearMonth timeZone
+            Period.sort periods
+                |> Period.byYearMonth timeZone
                 |> List.map (viewMonthlyLine permission action hideBilled)
                 |> List.unzip
-        monySum = List.foldl (+) 0 mony
+
+        monySum =
+            List.foldl (+) 0 mony
     in
     div []
         [ viewHideBilledCheckbox hideBilled
@@ -1294,16 +1296,16 @@ viewHideBilledCheckbox current =
         ]
 
 
-viewMonthlyLine : Permission -> ModelPeriodeAction -> Bool -> ( String, List Periode.Periode ) -> ( Html Msg, Int )
-viewMonthlyLine permission action hideBilled ( yearMonth, periodes ) =
+viewMonthlyLine : Permission -> ModelPeriodAction -> Bool -> ( String, List Period.Period ) -> ( Html Msg, Int )
+viewMonthlyLine permission action hideBilled ( yearMonth, periods ) =
     let
         duration =
-            periodes
+            periods
                 |> List.map .duration
                 |> combineDurations
 
         billed =
-            periodes
+            periods
                 |> List.map .billed
                 |> combineBool
     in
@@ -1316,22 +1318,22 @@ viewMonthlyLine permission action hideBilled ( yearMonth, periodes ) =
             , td [ class "time" ] [ text <| durationToTimeString duration ]
             , td [ class "mony" ] [ text <| durationToMonyString duration ]
             , td [ class "billed" ] [ text <| combinedBoolToString billed ]
-            , canWrite permission <| td [ class "buttons" ] (viewMonthlyLineButtons yearMonth action periodes billed)
+            , canWrite permission <| td [ class "buttons" ] (viewMonthlyLineButtons yearMonth action periods billed)
             ]
         , Mony.durationToCent duration
         )
 
 
-viewMonthlyLineButtons : String -> ModelPeriodeAction -> List Periode.Periode -> CombinedBool -> List (Html Msg)
-viewMonthlyLineButtons yearMonth action periodes bools =
+viewMonthlyLineButtons : String -> ModelPeriodAction -> List Period.Period -> CombinedBool -> List (Html Msg)
+viewMonthlyLineButtons yearMonth action periods bools =
     let
         actionButtons =
             let
                 buttonTrue =
-                    button [ type_ "button", class "btn btn-warning", onClick (ClickedActionBilled ( yearMonth, periodes )) ] [ text <| boolToString True ]
+                    button [ type_ "button", class "btn btn-warning", onClick (ClickedActionBilled ( yearMonth, periods )) ] [ text <| boolToString True ]
 
                 buttonFalse =
-                    button [ type_ "button", class "btn btn-warning", onClick (ClickedActionUnBilled ( yearMonth, periodes )) ] [ text <| boolToString False ]
+                    button [ type_ "button", class "btn btn-warning", onClick (ClickedActionUnBilled ( yearMonth, periods )) ] [ text <| boolToString False ]
             in
             case bools of
                 CombinedTrue ->

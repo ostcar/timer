@@ -4,7 +4,7 @@ tasks:
   default:
     cmds:
       - task --list
-  
+
   server:
     cmds:
       - CGO_ENABLED=0 go build
@@ -12,15 +12,14 @@ tasks:
       - main.go
       - config/*
       - model/*
-      - sticky/*
       - web/*
       - web/client/elm.js
       - web/client/index.html
       - web/static/*/*
-      
+
     generates:
       - timer
-    
+
     deps:
       - client
 
@@ -31,15 +30,14 @@ tasks:
       - main.go
       - config/*
       - model/*
-      - sticky/*
       - web/*
       - web/client/elm.js
       - web/client/index.html
       - web/static/*/*
-      
+
     generates:
       - timer
-    
+
     deps:
       - client-prod
 
@@ -71,22 +69,22 @@ tasks:
   build:
     deps:
       - server
-  
+
   prod:
     cmds:
       - task: client-prod
       - task: server-prod
-  
+
 
   start:
     desc: |
-      Starts the server. 
-      
+      Starts the server.
+
         Use --watch to restart the server if the source changes.
 
         task start --watch
 
-    deps: 
+    deps:
       - server
       - client
 

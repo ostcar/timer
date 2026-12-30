@@ -42,29 +42,29 @@ func registerHandlers(router *mux.Router, s *sticky.Sticky[model.Model], cfg con
 
 	handleStart(router, s, cfg)
 	handleStop(router, s, cfg)
-	handlePeriode(router, s, cfg)
+	handlePeriod(router, s, cfg)
 	handleBilled(router, s, cfg)
 }
 
-type responselogger struct {
+type responseLogger struct {
 	http.ResponseWriter
 	code int
 }
 
-func (r *responselogger) WriteHeader(code int) {
+func (r *responseLogger) WriteHeader(code int) {
 	r.code = code
 	r.ResponseWriter.WriteHeader(code)
 }
 
 func loggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		writer := &responselogger{w, 200}
+		writer := &responseLogger{w, 200}
 		next.ServeHTTP(writer, r)
 		log.Printf("%s %d %s", r.Method, writer.code, r.RequestURI)
 	})
 }
 
-// handleIndex returns the index.html. It is returned from all urls exept /api
+// handleIndex returns the index.html. It is returned from all urls except /api
 // and /static.
 func handleIndex(router *mux.Router, content []byte) {
 	handler := func(w http.ResponseWriter, r *http.Request) {
@@ -133,13 +133,13 @@ func handleAuth(router *mux.Router, cfg config.Config) {
 	})
 }
 
-func handlePeriode(router *mux.Router, s *sticky.Sticky[model.Model], cfg config.Config) {
-	pathList := pathPrefixAPI + "/periode"
+func handlePeriod(router *mux.Router, s *sticky.Sticky[model.Model], cfg config.Config) {
+	pathList := pathPrefixAPI + "/period"
 	pathSingle := pathList + "/{id}"
 
 	// List Handler
 	router.Path(pathList).Methods("GET").HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		type periode struct {
+		type period struct {
 			ID       int                 `json:"id"`
 			Start    int64               `json:"start"`
 			Duration int64               `json:"duration"`
@@ -155,9 +155,9 @@ func handlePeriode(router *mux.Router, s *sticky.Sticky[model.Model], cfg config
 		err := s.Read(func(m model.Model) error {
 			modelPeriods := m.List()
 
-			outPeriods := make([]periode, len(modelPeriods))
+			outPeriods := make([]period, len(modelPeriods))
 			for i, p := range modelPeriods {
-				outPeriods[i] = periode{
+				outPeriods[i] = period{
 					ID:       p.ID,
 					Start:    p.Start.Unix(),
 					Duration: int64(p.Duration.Seconds()),
@@ -172,7 +172,7 @@ func handlePeriode(router *mux.Router, s *sticky.Sticky[model.Model], cfg config
 				Running bool                `json:"running"`
 				Start   int64               `json:"start"`
 				Comment model.Maybe[string] `json:"comment"`
-				Periods []periode           `json:"periodes"`
+				Periods []period            `json:"periods"`
 			}{
 				isRunning,
 				start.Unix(),
@@ -203,6 +203,7 @@ func handlePeriode(router *mux.Router, s *sticky.Sticky[model.Model], cfg config
 			Start    int64               `json:"start"`
 			Duration int64               `json:"duration"`
 			Comment  model.Maybe[string] `json:"comment"`
+			Tags     []string            `json:"tags"`
 		}
 
 		if err := json.NewDecoder(r.Body).Decode(&content); err != nil {
@@ -212,7 +213,12 @@ func handlePeriode(router *mux.Router, s *sticky.Sticky[model.Model], cfg config
 
 		var id int
 		err := s.Write(func(m model.Model) sticky.Event[model.Model] {
-			newID, event := m.Insert(time.Unix(content.Start, 0), time.Duration(content.Duration)*time.Second, content.Comment)
+			newID, event := m.Insert(
+				time.Unix(content.Start, 0),
+				time.Duration(content.Duration)*time.Second,
+				content.Comment,
+				content.Tags,
+			)
 			id = newID
 			return event
 		})
@@ -242,10 +248,11 @@ func handlePeriode(router *mux.Router, s *sticky.Sticky[model.Model], cfg config
 		id, _ := strconv.Atoi(mux.Vars(r)["id"])
 
 		var content struct {
-			Start    model.Maybe[int64]  `json:"start"`
-			Duration model.Maybe[int64]  `json:"duration"`
-			Comment  model.Maybe[string] `json:"comment"`
-			Billed   model.Maybe[bool]   `json:"billed"`
+			Start    model.Maybe[int64]    `json:"start"`
+			Duration model.Maybe[int64]    `json:"duration"`
+			Comment  model.Maybe[string]   `json:"comment"`
+			Billed   model.Maybe[bool]     `json:"billed"`
+			Tags     model.Maybe[[]string] `json:"tags"`
 		}
 
 		if err := json.NewDecoder(r.Body).Decode(&content); err != nil {
@@ -264,7 +271,7 @@ func handlePeriode(router *mux.Router, s *sticky.Sticky[model.Model], cfg config
 		}
 
 		err := s.Write(func(m model.Model) sticky.Event[model.Model] {
-			return m.Edit(id, start, duration, content.Comment, content.Billed)
+			return m.Edit(id, start, duration, content.Comment, content.Billed, content.Tags)
 		})
 		if err != nil {
 			handleError(w, err)
@@ -330,6 +337,7 @@ func handleStart(router *mux.Router, s *sticky.Sticky[model.Model], cfg config.C
 
 		var content struct {
 			Comment model.Maybe[string] `json:"comment"`
+			Tags    []string            `json:"tags"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&content); err != nil {
 			handleError(w, err)
@@ -337,7 +345,7 @@ func handleStart(router *mux.Router, s *sticky.Sticky[model.Model], cfg config.C
 		}
 
 		err := s.Write(func(m model.Model) sticky.Event[model.Model] {
-			return m.Start(content.Comment)
+			return m.Start(content.Comment, content.Tags)
 		})
 		if err != nil {
 			handleError(w, err)
@@ -356,7 +364,8 @@ func handleStop(router *mux.Router, s *sticky.Sticky[model.Model], cfg config.Co
 		}
 
 		var content struct {
-			Comment model.Maybe[string] `json:"comment"`
+			Comment model.Maybe[string]   `json:"comment"`
+			Tags    model.Maybe[[]string] `json:"tags"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&content); err != nil {
 			handleError(w, err)
@@ -365,7 +374,7 @@ func handleStop(router *mux.Router, s *sticky.Sticky[model.Model], cfg config.Co
 
 		var id int
 		err := s.Write(func(m model.Model) sticky.Event[model.Model] {
-			stopID, event := m.Stop(content.Comment)
+			stopID, event := m.Stop(content.Comment, content.Tags)
 			id = stopID
 			return event
 		})

@@ -41,6 +41,7 @@ func GetEvent(eventType string) Event {
 
 type eventStart struct {
 	Comment Maybe[string] `json:"comment"`
+	Tags    []string      `json:"tags,omitempty"`
 }
 
 func (e eventStart) Name() string {
@@ -57,12 +58,14 @@ func (e eventStart) Validate(model Model) error {
 func (e eventStart) Execute(model Model, time time.Time) Model {
 	model.current.start = time
 	model.current.comment = e.Comment
+	model.current.tags = e.Tags
 	return model
 }
 
 type eventStop struct {
-	ID      int           `json:"id"`
-	Comment Maybe[string] `json:"comment"`
+	ID      int             `json:"id"`
+	Comment Maybe[string]   `json:"comment"`
+	Tags    Maybe[[]string] `json:"tags,omitempty"`
 }
 
 func (e eventStop) Name() string {
@@ -86,21 +89,27 @@ func (e eventStop) Validate(model Model) error {
 
 func (e eventStop) Execute(model Model, eventTime time.Time) Model {
 	comment := model.current.comment
-
 	if _, ok := e.Comment.Value(); ok {
 		comment = e.Comment
 	}
 
-	p := Periode{
+	tags := model.current.tags
+	if t, ok := e.Tags.Value(); ok {
+		tags = t
+	}
+
+	p := Period{
 		ID:       e.ID,
 		Start:    model.current.start,
 		Duration: eventTime.Sub(model.current.start),
 		Comment:  comment,
+		Tags:     tags,
 	}
 
 	model.periods[e.ID] = p
 	model.current.start = time.Time{}
 	model.current.comment = Maybe[string]{}
+	model.current.tags = nil
 	return model
 }
 
@@ -124,13 +133,13 @@ func (e eventInsertV1) Validate(model Model) error {
 		return fmt.Errorf("ID is taken ")
 	}
 
-	// TODO: Validate, that start is before stop and does not overlap with other periodes.
+	// TODO: Validate, that start is before stop and does not overlap with other periods.
 
 	return nil
 }
 
 func (e eventInsertV1) Execute(model Model, eventTime time.Time) Model {
-	p := Periode{
+	p := Period{
 		ID:       e.ID,
 		Start:    time.Time(e.Start),
 		Duration: time.Time(e.Stop).Sub(time.Time(e.Start)),
@@ -147,6 +156,7 @@ type eventInsertV2 struct {
 	Start    sticky.JSONTime     `json:"start"`
 	Duration sticky.JSONDuration `json:"duration"`
 	Comment  Maybe[string]       `json:"comment"`
+	Tags     []string            `json:"tags,omitempty"`
 }
 
 func (e eventInsertV2) Name() string {
@@ -162,17 +172,18 @@ func (e eventInsertV2) Validate(model Model) error {
 		return fmt.Errorf("ID is taken")
 	}
 
-	// TODO: Validate, that start is before stop and does not overlap with other periodes.
+	// TODO: Validate, that it does not overlap with other periods.
 
 	return nil
 }
 
 func (e eventInsertV2) Execute(model Model, eventTime time.Time) Model {
-	p := Periode{
+	p := Period{
 		ID:       e.ID,
 		Start:    time.Time(e.Start),
 		Duration: time.Duration(e.Duration),
 		Comment:  e.Comment,
+		Tags:     e.Tags,
 	}
 
 	model.periods[e.ID] = p
@@ -225,7 +236,7 @@ func (e eventEditV1) Validate(model Model) error {
 		return fmt.Errorf("ID is unknown")
 	}
 
-	// TODO: Validate, that start is before stop and does not overlap with other periodes.
+	// TODO: Validate, that start is before stop and does not overlap with other periods.
 
 	return nil
 }
@@ -256,6 +267,7 @@ type eventEditV2 struct {
 	Duration Maybe[sticky.JSONDuration] `json:"duration"`
 	Comment  Maybe[string]              `json:"comment"`
 	Billed   Maybe[bool]                `json:"billed"`
+	Tags     Maybe[[]string]            `json:"tags"`
 }
 
 func (e eventEditV2) Name() string {
@@ -271,7 +283,7 @@ func (e eventEditV2) Validate(model Model) error {
 		return fmt.Errorf("ID is unknown")
 	}
 
-	// TODO: Validate, that start is before stop and does not overlap with other periodes.
+	// TODO: Validate, it does not overlap with other periods.
 
 	return nil
 }
@@ -293,6 +305,10 @@ func (e eventEditV2) Execute(model Model, eventTime time.Time) Model {
 
 	if billed, ok := e.Billed.Value(); ok {
 		p.Billed = billed
+	}
+
+	if tags, ok := e.Tags.Value(); ok {
+		p.Tags = tags
 	}
 
 	model.periods[e.ID] = p
